@@ -20,7 +20,7 @@ Read ~/.claude/agent-capabilities.md
 Does this task match a known delegation pattern?
   ↓
 HIGH confidence match  →  Delegate autonomously + notify user (see below)
-PARTIAL / unsure       →  Ask: "This might suit [model] — route it?"
+PARTIAL / unsure       →  Proceed solo; mention the option in the final reply
 NO match               →  Proceed solo; propose cap doc update if outcome is notable
 EXPLICIT request       →  User says "use Gemini/GPT" → skip check, delegate immediately
 ```
