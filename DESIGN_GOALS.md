@@ -5,7 +5,7 @@ It exists to prevent intent creep during future iterations. When modifying SKILL
 
 ## Why This Skill Exists
 
-Claude is the primary orchestrator on this machine, but Gemini CLI and Codex CLI are available and genuinely capable of things Claude handles less well. This skill gives Claude systematic awareness of when and how to use them — instead of always proceeding solo.
+Claude is the primary orchestrator on this machine, but Antigravity CLI (Gemini models) and Codex CLI are available and genuinely capable of things Claude handles less well. This skill gives Claude systematic awareness of when and how to use them — instead of always proceeding solo.
 
 ## Use Cases (Priority Order)
 
@@ -27,7 +27,7 @@ Claude is the primary orchestrator on this machine, but Gemini CLI and Codex CLI
 
 - **Automated benchmarking** — we discover capabilities through real use, not synthetic tests
 - **Parallel workstreams** — Claude's Agent tool handles that natively; don't route here for parallelism
-- **Direct API calls** — only installed CLIs (gemini, codex); no raw HTTP
+- **Direct API calls** — only installed CLIs (agy, codex); no raw HTTP
 - **Cross-agent state sharing** — sub-agents work from shared cwd; no explicit state handoff
 - **Replacing Claude** — routing supplements Claude's judgment, never replaces it
 

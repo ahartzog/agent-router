@@ -7,7 +7,7 @@ description: Use when a task may be better handled by Gemini or Codex — large 
 
 ## Overview
 
-Claude is the primary orchestrator. Gemini CLI and Codex CLI are available for tasks where they're concretely better. This skill governs when to route, which model to use, and how to invoke them correctly.
+Claude is the primary orchestrator. Antigravity CLI (`agy`, Gemini models) and Codex CLI are available for tasks where they're concretely better. This skill governs when to route, which model to use, and how to invoke them correctly.
 
 **Always read `~/.claude/agent-capabilities.md` before routing.** It contains the live model capability index.
 
@@ -36,28 +36,22 @@ Never silently delegate. The user must know when another model is involved.
 
 ## Invocation Templates
 
-### Gemini (auto) — default; system picks best available model
+### Gemini Neon — default for Gemini tasks
 ```bash
-gemini \
-  -p "[role framing + task + relevant context]" \
-  --yolo
+agy --sandbox --model gemini-4-neon-high -p "[role framing + task + relevant context]" </dev/null
 ```
-Omit `-m` entirely — `auto` is the configured default in `~/.gemini/settings.json`. This routes to the best Gemini 3 model available without hitting Pro capacity limits as aggressively.
+Antigravity CLI (`agy`) replaced the retired `gemini` CLI. For analysis or review, add "Do not create or modify any files" to the prompt: in the default mode `agy` writes to the working directory without asking, even with `--sandbox` (tested 2026-12-19). Don't use `--mode plan` for delegation; it returns a plan instead of the answer. `agy models` lists valid model IDs and `agy usage` shows remaining quota.
 
-### Gemini Pro — when you explicitly need the most capable model
+### Gemini Hydrogen — simple tasks
 ```bash
-gemini \
-  -p "[role framing + task + relevant context]" \
-  --yolo \
-  -m gemini-3-pro-preview
+agy --sandbox --model gemini-4-hydrogen-low -p "[task]" </dev/null
 ```
-Use only when task clearly requires Pro reasoning. Expect 429s during peak hours.
 
-**Codex model pins:** the ChatGPT-account login rejects `-c model="gpt-5.4"` ("not supported when using Codex with a ChatGPT account" — re-confirmed 2026-10-10). Omit `-c model=` and use the CLI default from `~/.codex/config.toml` (`gpt-6-astra` as of 2026-10-10). Other pins below are UNVERIFIED on this account.
+**Codex models:** the ChatGPT login is on the free plan (checked 2026-12-19). `gpt-5.6-terra` (the default in `~/.codex/config.toml`), `gpt-5.6-luna` and `gpt-6-luna` work. Sol, `gpt-6-astra`, `gpt-4o` and `o3` are rejected.
 
 ### Codex default — general reasoning, code review, adversarial second opinion
 ```bash
-codex exec --skip-git-repo-check "[role framing + task + relevant context]"
+codex exec --skip-git-repo-check -m gpt-5.6-terra "[role framing + task + relevant context]" </dev/null
 ```
 
 ### Codex (sandboxed) — untrusted or destructive execution
@@ -65,16 +59,11 @@ codex exec --skip-git-repo-check "[role framing + task + relevant context]"
 codex exec --sandbox read-only "[task]"
 ```
 
-### Codex image generation — illustrated images with accurate text
+### Codex image generation — illustrated images with accurate text (UNVERIFIED on the free plan)
 ```bash
 codex exec --skip-git-repo-check "Use your image generation tool to create ONE image: [style]. Text must appear EXACTLY as written: [copy]. Copy the image into the current working directory as [name].png and print its path."
 ```
 Attach a reference image with `-i <file>` **after** the prompt and redirect `< /dev/null` — `-i` takes multiple values, so a prompt placed after it is read as a second image path and Codex hangs on "Reading prompt from stdin..." (hit 2026-10-10). A reference image plus "change ONLY the text" kept the art nearly identical. Run from the output directory. About 1 minute per image; 4 parallel runs worked. Originals also land in `~/.codex/generated_images/`. Verify every line of text by viewing the output.
-
-### o3 — deep reasoning, high-stakes decisions (use selectively — slow and expensive; UNVERIFIED on the ChatGPT account)
-```bash
-codex exec -c model="o3" "[task]"
-```
 
 ## Context Packaging
 
@@ -98,8 +87,8 @@ Do NOT raw-dump sub-agent output. Always synthesize:
 
 After every delegation, assess whether the result matched expectations:
 
-- **Notably better than expected** → propose update: *"Gemini Pro handled X better than I expected — want me to note that in the capability doc?"*
-- **Notably worse or surprising** → propose update: *"Gemini Pro struggled with Y here — want me to note that?"*
+- **Notably better than expected** → propose update: *"Gemini Neon handled X better than I expected — want me to note that in the capability doc?"*
+- **Notably worse or surprising** → propose update: *"Gemini Neon struggled with Y here — want me to note that?"*
 - **As expected** → no update needed
 - User approves or edits, then Claude writes to `~/.claude/agent-capabilities.md`
 
@@ -113,9 +102,9 @@ This feedback loop is how the system improves over time.
 
 Sub-agents can fail. Handle gracefully:
 
-- **429 / capacity exhausted** → Gemini Pro and Flash share a quota pool via the Cloud Code proxy. If Pro is down, Flash is often down too. Fall back to GPT-4o (different quota) or proceed Claude-solo. Always tell the user: *"Gemini is at capacity — proceeding solo / falling back to GPT-4o."*
+- **Quota exhausted** → Check `agy usage`: all Gemini models share one five-hour and one weekly limit. Fall back to `gpt-5.6-terra` (separate quota) or proceed Claude-solo. Always tell the user: *"Gemini is out of quota — proceeding solo / falling back to GPT-5.6 Terra."*
 - **Explicit request fails** → Still tell the user. Don't silently continue as if delegation happened.
-- **Fallback priority:** Gemini Pro → GPT-4o → Claude solo. Never silently eat a failure.
+- **Fallback priority:** Gemini Neon → GPT-5.6 Terra → Claude solo. Never silently eat a failure.
 
 Note capacity failures in the capability doc — they're signal.
 
@@ -129,5 +118,5 @@ Note capacity failures in the capability doc — they're signal.
 | Raw-dumping sub-agent output | Synthesize; flag divergences on adversarial tasks |
 | Routing for parallel work | Use Claude's Agent tool for parallelism, not this skill |
 | Skipping cap doc update when surprised | The update loop is the point — don't skip it |
-| Assuming Flash works when Pro is down | They share quota — treat both as unavailable together |
+| Assuming Hydrogen works when Neon is out of quota | Gemini models share quota — treat both as unavailable together |
 | Silently eating sub-agent failures | Always surface failures to the user with the fallback taken |
